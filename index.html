@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockAI - Smart Stock Market App</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --card-bg: #1a2332;
+            --accent-primary: #00d4aa;
+            --accent-secondary: #6366f1;
+            --success: #10b981;
+            --danger: #ef4444;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --border: #374151;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(0, 212, 170, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(0, 212, 170, 0.03) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 72px;
+            background: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            z-index: 1000;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        nav {
+            display: flex;
+            gap: 8px;
+        }
+
+        nav button {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        nav button:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        nav button.active {
+            color: var(--accent-primary);
+            background: rgba(0, 212, 170, 0.1);
+        }
+
+        .balance-display {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .balance {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--accent-primary);
+        }
+
+        main {
+            padding-top: 104px;
+            padding-bottom: 40px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 32px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 30px rgba(0, 212, 170, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .stat-value.profit {
+            color: var(--success);
+        }
+
+        .stat-value.loss {
+            color: var(--danger);
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 32px;
+        }
+
+        .search-input {
+            width: 100%;
+            max-width: 500px;
+            padding: 16px 24px 16px 52px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 20px rgba(0, 212, 170, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        .stock-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 24px;
+        }
+
+        .stock-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stock-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .stock-card:hover {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 30px rgba(0, 212, 170, 0.15);
+            transform: translateY(-4px);
+        }
+
+        .stock-card:hover::before {
+            opacity: 1;
+        }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .stock-symbol {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stock-name {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .stock-price-container {
+            text-align: right;
+        }
+
+        .stock-price {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .stock-change {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: 4px;
+        }
+
+        .stock-change.positive {
+            color: var(--success);
+        }
+
+        .stock-change.negative {
+            color: var(--danger);
+        }
+
+        .stock-chart {
+            height: 60px;
+            margin: 16px 0;
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+        }
+
+        .chart-bar {
+            flex: 1;
+            background: linear-gradient(to top, var(--accent-primary), var(--accent-secondary));
+            border-radius: 2px;
+            opacity: 0.6;
+            transition: opacity 0.2s ease;
+        }
+
+        .stock-card:hover .chart-bar {
+            opacity: 1;
+        }
+
+        .stock-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .btn:hover {
+            transform: scale(1.02);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), #00b894);
+            color: var(--bg-primary);
+            flex: 1;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 4px 20px rgba(0, 212, 170, 0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-primary);
+        }
+
+        .portfolio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        .portfolio-item {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .portfolio-item:hover {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 30px rgba(0, 212, 170, 0.1);
+        }
+
+        .portfolio-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+
+        .portfolio-info {
+            display: flex;
+            gap: 16px;
+        }
+
+        .portfolio-logo {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent-secondary), var(--accent-primary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .portfolio-details h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .portfolio-details p {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .ai-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .ai-badge.strong-buy {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .ai-badge.buy {
+            background: rgba(16, 185, 129, 0.1);
+            color: #34d399;
+            border: 1px solid #34d399;
+        }
+
+        .ai-badge.hold {
+            background: rgba(251, 191, 36, 0.1);
+            color: #fbbf24;
+            border: 1px solid #fbbf24;
+        }
+
+        .ai-badge.sell {
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+            border: 1px solid #f87171;
+        }
+
+        .ai-badge.strong-sell {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+
+        .portfolio-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin: 20px 0;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+        }
+
+        .portfolio-stat {
+            text-align: center;
+        }
+
+        .portfolio-stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .portfolio-stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .profit-positive {
+            color: var(--success);
+        }
+
+        .profit-negative {
+            color: var(--danger);
+        }
+
+        .ai-recommendation {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .ai-recommendation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .ai-recommendation-title {
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .confidence {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-primary);
+        }
+
+        .ai-reasoning {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            width: 90%;
+            max-width: 480px;
+            transform: scale(0.9);
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .modal-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+
+        .modal-stock {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+
+        .modal-stock-logo {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 20px;
+        }
+
+        .modal-stock-info h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .modal-stock-info p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 18px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .modal-summary {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+
+        .modal-summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+        }
+
+        .modal-summary-row:not(:last-child) {
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-summary-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .modal-summary-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 80px 40px;
+        }
+
+        .empty-state-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 24px;
+            background: rgba(0, 212, 170, 0.1);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+        }
+
+        .empty-state h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            color: var(--text-secondary);
+            font-size: 16px;
+            margin-bottom: 24px;
+        }
+
+        .advisor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 24px;
+        }
+
+        .advisor-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .advisor-card:hover {
+            border-color: var(--accent-secondary);
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.15);
+        }
+
+        .advisor-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .target-price {
+            text-align: right;
+        }
+
+        .target-price-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .target-price-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--accent-primary);
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 3000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .toast {
+            padding: 16px 24px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast.success {
+            border-color: var(--success);
+        }
+
+        .toast.error {
+            border-color: var(--danger);
+        }
+
+        .toast-icon {
+            font-size: 20px;
+        }
+
+        .toast.success .toast-icon {
+            color: var(--success);
+        }
+
+        .toast.error .toast-icon {
+            color: var(--danger);
+        }
+
+        .toast-message {
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                padding: 0 16px;
+            }
+
+            nav {
+                display: none;
+            }
+
+            .container {
+                padding: 0 16px;
+            }
+
+            .stock-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .portfolio-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @keyframes priceUp {
+            0% { background: rgba(16, 185, 129, 0.3); }
+            100% { background: transparent; }
+        }
+
+        @keyframes priceDown {
+            0% { background: rgba(239, 68, 68, 0.3); }
+            100% { background: transparent; }
+        }
+
+        .price-flash-up {
+            animation: priceUp 0.5s ease;
+        }
+
+        .price-flash-down {
+            animation: priceDown 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🧠</div>
+            <span>StockAI</span>
+        </div>
+        <nav>
+            <button class="active" data-page="dashboard">Dashboard</button>
+            <button data-page="markets">Markets</button>
+            <button data-page="portfolio">Portfolio</button>
+            <button data-page="advisor">AI Advisor</button>
+        </nav>
+        <div class="balance-display">
+            <span style="color: var(--text-secondary); font-size: 14px;">Cash Balance</span>
+            <span class="balance" id="header-balance">$10,000.00</span>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="page active" id="dashboard-page">
+                <div class="page-header">
+                    <h1 class="page-title">Dashboard</h1>
+                    <p class="page-subtitle">Overview of your portfolio and market trends</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Portfolio Value</div>
+                        <div class="stat-value" id="dashboard-portfolio-value">$0.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Total Profit/Loss</div>
+                        <div class="stat-value" id="dashboard-pl">$0.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Today's Change</div>
+                        <div class="stat-value" id="dashboard-change">$0.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Cash Balance</div>
+                        <div class="stat-value" id="dashboard-cash">$10,000.00</div>
+                    </div>
+                </div>
+
+                <h2 style="font-family: 'Outfit', sans-serif; font-size: 20px; margin-bottom: 20px;">Top Movers</h2>
+                <div class="stock-grid" id="top-movers"></div>
+            </div>
+
+            <div class="page" id="markets-page">
+                <div class="page-header">
+                    <h1 class="page-title">Markets</h1>
+                    <p class="page-subtitle">Browse and trade stocks</p>
+                </div>
+
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" class="search-input" id="stock-search" placeholder="Search stocks by symbol or name...">
+                </div>
+
+                <div class="stock-grid" id="market-stocks"></div>
+            </div>
+
+            <div class="page" id="portfolio-page">
+                <div class="page-header">
+                    <h1 class="page-title">Portfolio</h1>
+                    <p class="page-subtitle">Your holdings and AI recommendations</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Holdings Value</div>
+                        <div class="stat-value" id="portfolio-total">$0.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Total Profit/Loss</div>
+                        <div class="stat-value" id="portfolio-pl">$0.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Number of Stocks</div>
+                        <div class="stat-value" id="portfolio-count">0</div>
+                    </div>
+                </div>
+
+                <div id="portfolio-items"></div>
+            </div>
+
+            <div class="page" id="advisor-page">
+                <div class="page-header">
+                    <h1 class="page-title">AI Advisor</h1>
+                    <p class="page-subtitle">Smart recommendations for your portfolio</p>
+                </div>
+
+                <div class="advisor-grid" id="advisor-cards"></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="buy-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Buy Stock</h2>
+                <button class="modal-close" onclick="closeModal('buy-modal')">✕</button>
+            </div>
+            <div class="modal-stock">
+                <div class="modal-stock-logo" id="buy-stock-logo">AAPL</div>
+                <div class="modal-stock-info">
+                    <h3 id="buy-stock-name">Apple Inc.</h3>
+                    <p id="buy-stock-price">$175.50</p>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Quantity</label>
+                <input type="number" class="form-input" id="buy-quantity" min="1" value="1" onchange="updateBuySummary()">
+            </div>
+            <div class="modal-summary">
+                <div class="modal-summary-row">
+                    <span class="modal-summary-label">Current Price</span>
+                    <span class="modal-summary-value" id="buy-current-price">$175.50</span>
+                </div>
+                <div class="modal-summary-row">
+                    <span class="modal-summary-label">Total Cost</span>
+                    <span class="modal-summary-value" id="buy-total">$175.50</span>
+                </div>
+                <div class="modal-summary-row">
+                    <span class="modal-summary-label">Available Balance</span>
+                    <span class="modal-summary-value" id="buy-balance">$9,824.50</span>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('buy-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmBuy()">Confirm Purchase</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="sell-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Sell Stock</h2>
+                <button class="modal-close" onclick="closeModal('sell-modal')">✕</button>
+            </div>
+            <div class="modal-stock">
+                <div class="modal-stock-logo" id="sell-stock-logo">AAPL</div>
+                <div class="modal-stock-info">
+                    <h3 id="sell-stock-name">Apple Inc.</h3>
+                    <p id="sell-stock-price">$175.50</p>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Quantity (Max: <span id="sell-max-qty">10</span>)</label>
+                <input type="number" class="form-input" id="sell-quantity" min="1" value="1" onchange="updateSellSummary()">
+            </div>
+            <div class="modal-summary">
+                <div class="modal-summary-row">
+                    <span class="modal-summary-label">Current Price</span>
+                    <span class="modal-summary-value" id="sell-current-price">$175.50</span>
+                </div>
+                <div class="modal-summary-row">
+                    <span class="modal-summary-label">Avg. Buy Price</span>
+                    <span class="modal-summary-value" id="sell-avg-price">$150.00</span>
+                </div>
+                <div class="modal-summary-row">
+                    <span class="modal-summary-label">Total Value</span>
+                    <span class="modal-summary-value" id="sell-total">$175.50</span>
+                </div>
+                <div class="modal-summary-row">
+                    <span class="modal-summary-label">Profit/Loss</span>
+                    <span class="modal-summary-value" id="sell-pl">+$25.50</span>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('sell-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmSell()">Confirm Sale</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        const STOCKS = [
+            { symbol: 'AAPL', name: 'Apple Inc.', price: 178.50, sector: 'Technology', change: 2.5 },
+            { symbol: 'GOOGL', name: 'Alphabet Inc.', price: 141.25, sector: 'Technology', change: -1.2 },
+            { symbol: 'MSFT', name: 'Microsoft Corp.', price: 378.90, sector: 'Technology', change: 1.8 },
+            { symbol: 'AMZN', name: 'Amazon.com Inc.', price: 178.75, sector: 'Consumer', change: 3.2 },
+            { symbol: 'TSLA', name: 'Tesla Inc.', price: 248.50, sector: 'Automotive', change: -2.8 },
+            { symbol: 'META', name: 'Meta Platforms', price: 505.25, sector: 'Technology', change: 1.5 },
+            { symbol: 'NVDA', name: 'NVIDIA Corp.', price: 875.50, sector: 'Technology', change: 4.2 },
+            { symbol: 'JPM', name: 'JPMorgan Chase', price: 198.75, sector: 'Finance', change: 0.8 },
+            { symbol: 'V', name: 'Visa Inc.', price: 275.30, sector: 'Finance', change: 0.5 },
+            { symbol: 'WMT', name: 'Walmart Inc.', price: 165.80, sector: 'Retail', change: -0.3 },
+            { symbol: 'DIS', name: 'Walt Disney Co.', price: 112.45, sector: 'Entertainment', change: 1.2 },
+            { symbol: 'NFLX', name: 'Netflix Inc.', price: 485.60, sector: 'Entertainment', change: 2.1 }
+        ];
+
+        let portfolio = JSON.parse(localStorage.getItem('portfolio')) || [];
+        let cashBalance = parseFloat(localStorage.getItem('cashBalance')) || 10000;
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+        let selectedStock = null;
+        let selectedPortfolioItem = null;
+
+        function formatCurrency(amount) {
+            return '$' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatChange(change) {
+            const sign = change >= 0 ? '+' : '';
+            return sign + change.toFixed(2) + '%';
+        }
+
+        function generateChartData() {
+            return Array.from({ length: 20 }, () => Math.random() * 40 + 20);
+        }
+
+        function saveData() {
+            localStorage.setItem('portfolio', JSON.stringify(portfolio));
+            localStorage.setItem('cashBalance', cashBalance.toString());
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+
+        function updateBalances() {
+            document.getElementById('header-balance').textContent = formatCurrency(cashBalance);
+            document.getElementById('dashboard-cash').textContent = formatCurrency(cashBalance);
+        }
+
+        function getStockPrice(symbol) {
+            const stock = STOCKS.find(s => s.symbol === symbol);
+            return stock ? stock.price : 0;
+        }
+
+        function getStockName(symbol) {
+            const stock = STOCKS.find(s => s.symbol === symbol);
+            return stock ? stock.name : symbol;
+        }
+
+function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span class="toast-icon">${type === 'success' ? '✓' : '✕'}</span>
+                <span class="toast-message">${message}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function openBuyModal(symbol) {
+            selectedStock = STOCKS.find(s => s.symbol === symbol);
+            if (!selectedStock) return;
+
+            document.getElementById('buy-stock-logo').textContent = selectedStock.symbol;
+            document.getElementById('buy-stock-name').textContent = selectedStock.name;
+            document.getElementById('buy-stock-price').textContent = formatCurrency(selectedStock.price);
+            document.getElementById('buy-current-price').textContent = formatCurrency(selectedStock.price);
+            document.getElementById('buy-quantity').value = 1;
+            updateBuySummary();
+            document.getElementById('buy-modal').classList.add('active');
+        }
+
+        function openSellModal(symbol) {
+            selectedPortfolioItem = portfolio.find(p => p.symbol === symbol);
+            if (!selectedPortfolioItem) return;
+
+            const currentPrice = getStockPrice(selectedPortfolioItem.symbol);
+            document.getElementById('sell-stock-logo').textContent = selectedPortfolioItem.symbol;
+            document.getElementById('sell-stock-name').textContent = getStockName(selectedPortfolioItem.symbol);
+            document.getElementById('sell-stock-price').textContent = formatCurrency(currentPrice);
+            document.getElementById('sell-current-price').textContent = formatCurrency(currentPrice);
+            document.getElementById('sell-avg-price').textContent = formatCurrency(selectedPortfolioItem.avgPrice);
+            document.getElementById('sell-max-qty').textContent = selectedPortfolioItem.shares;
+            document.getElementById('sell-quantity').value = 1;
+            updateSellSummary();
+            document.getElementById('sell-modal').classList.add('active');
+        }
+
+        function updateBuySummary() {
+            if (!selectedStock) return;
+            const quantity = parseInt(document.getElementById('buy-quantity').value) || 0;
+            const total = selectedStock.price * quantity;
+            const remaining = cashBalance - total;
+
+            document.getElementById('buy-total').textContent = formatCurrency(total);
+            document.getElementById('buy-balance').textContent = formatCurrency(remaining);
+        }
+
+        function updateSellSummary() {
+            if (!selectedPortfolioItem) return;
+            const quantity = parseInt(document.getElementById('sell-quantity').value) || 0;
+            const maxQty = selectedPortfolioItem.shares;
+            const clampedQty = Math.min(quantity, maxQty);
+            
+            const currentPrice = getStockPrice(selectedPortfolioItem.symbol);
+            const total = currentPrice * clampedQty;
+            const profitLoss = (currentPrice - selectedPortfolioItem.avgPrice) * clampedQty;
+
+            document.getElementById('sell-total').textContent = formatCurrency(total);
+            document.getElementById('sell-pl').textContent = (profitLoss >= 0 ? '+' : '') + formatCurrency(profitLoss);
+            document.getElementById('sell-pl').className = 'modal-summary-value ' + (profitLoss >= 0 ? 'profit-positive' : 'profit-negative');
+        }
+
+        function confirmBuy() {
+            if (!selectedStock) return;
+            const quantity = parseInt(document.getElementById('buy-quantity').value) || 0;
+            const total = selectedStock.price * quantity;
+
+            if (total > cashBalance) {
+                showToast('Insufficient funds!', 'error');
+                return;
+            }
+
+            const existingItem = portfolio.find(p => p.symbol === selectedStock.symbol);
+            if (existingItem) {
+                const totalShares = existingItem.shares + quantity;
+                const totalCost = (existingItem.avgPrice * existingItem.shares) + (selectedStock.price * quantity);
+                existingItem.avgPrice = totalCost / totalShares;
+                existingItem.shares = totalShares;
+            } else {
+                portfolio.push({
+                    symbol: selectedStock.symbol,
+                    shares: quantity,
+                    avgPrice: selectedStock.price
+                });
+            }
+
+            cashBalance -= total;
+            transactions.unshift({
+                type: 'buy',
+                symbol: selectedStock.symbol,
+                quantity: quantity,
+                price: selectedStock.price,
+                total: total,
+                date: new Date().toISOString()
+            });
+
+            saveData();
+            updateBalances();
+            closeModal('buy-modal');
+            renderPortfolio();
+            renderAdvisor();
+            showToast(`Bought ${quantity} shares of ${selectedStock.symbol}!`, 'success');
+        }
+
+        function confirmSell() {
+            if (!selectedPortfolioItem) return;
+            const quantity = parseInt(document.getElementById('sell-quantity').value) || 0;
+            
+            if (quantity > selectedPortfolioItem.shares) {
+                showToast('Cannot sell more shares than you own!', 'error');
+                return;
+            }
+
+            const currentPrice = getStockPrice(selectedPortfolioItem.symbol);
+            const total = currentPrice * quantity;
+
+            selectedPortfolioItem.shares -= quantity;
+            if (selectedPortfolioItem.shares === 0) {
+                portfolio = portfolio.filter(p => p.symbol !== selectedPortfolioItem.symbol);
+            }
+
+            cashBalance += total;
+            transactions.unshift({
+                type: 'sell',
+                symbol: selectedPortfolioItem.symbol,
+                quantity: quantity,
+                price: currentPrice,
+                total: total,
+                date: new Date().toISOString()
+            });
+
+            saveData();
+            updateBalances();
+            closeModal('sell-modal');
+            renderPortfolio();
+            renderAdvisor();
+            showToast(`Sold ${quantity} shares of ${selectedPortfolioItem.symbol}!`, 'success');
+        }
+
+        function generateAIRecommendation(symbol, avgPrice) {
+            const currentPrice = getStockPrice(symbol);
+            const profitPercent = ((currentPrice - avgPrice) / avgPrice) * 100;
+            
+            let recommendation = {
+                action: 'HOLD',
+                class: 'hold',
+                confidence: 75,
+                reasoning: '',
+                targetPrice: currentPrice * 1.05
+            };
+
+            if (profitPercent >= 15) {
+                recommendation = {
+                    action: 'STRONG SELL',
+                    class: 'strong-sell',
+                    confidence: 90,
+                    reasoning: `You have a significant profit of ${profitPercent.toFixed(1)}%. Consider taking profits now before potential market correction.`,
+                    targetPrice: currentPrice * 0.95
+                };
+            } else if (profitPercent >= 8) {
+                recommendation = {
+                    action: 'SELL',
+                    class: 'sell',
+                    confidence: 80,
+                    reasoning: `Good profit of ${profitPercent.toFixed(1)}%. This is a reasonable exit point to secure gains.`,
+                    targetPrice: currentPrice * 0.98
+                };
+            } else if (profitPercent >= 2) {
+                recommendation = {
+                    action: 'HOLD',
+                    class: 'hold',
+                    confidence: 70,
+                    reasoning: `You're in modest profit (${profitPercent.toFixed(1)}%). Hold for better gains or take partial profits.`,
+                    targetPrice: currentPrice * 1.03
+                };
+            } else if (profitPercent >= -5) {
+                recommendation = {
+                    action: 'HOLD',
+                    class: 'hold',
+                    confidence: 65,
+                    reasoning: `Minor ${profitPercent >= 0 ? 'profit' : 'loss'} of ${profitPercent.toFixed(1)}%. Wait for better market conditions.`,
+                    targetPrice: currentPrice * 1.08
+                };
+            } else if (profitPercent >= -15) {
+                recommendation = {
+                    action: 'STRONG HOLD',
+                    class: 'hold',
+                    confidence: 80,
+                    reasoning: `You're down ${Math.abs(profitPercent).toFixed(1)}%. Don't panic sell - the stock may recover. Consider buying more to average down.`,
+                    targetPrice: currentPrice * 1.12
+                };
+            } else {
+                recommendation = {
+                    action: 'BUY MORE',
+                    class: 'strong-buy',
+                    confidence: 85,
+                    reasoning: `Significant loss of ${Math.abs(profitPercent).toFixed(1)}%. This could be a buying opportunity to lower your average cost.`,
+                    targetPrice: currentPrice * 1.15
+                };
+            }
+
+            return recommendation;
+        }
+
+        function renderStockCard(stock) {
+            const chartData = generateChartData();
+            const maxHeight = Math.max(...chartData);
+            
+            return `
+                <div class="stock-card">
+                    <div class="stock-header">
+                        <div>
+                            <div class="stock-symbol">${stock.symbol}</div>
+                            <div class="stock-name">${stock.name}</div>
+                        </div>
+                        <div class="stock-price-container">
+                            <div class="stock-price">${formatCurrency(stock.price)}</div>
+                            <div class="stock-change ${stock.change >= 0 ? 'positive' : 'negative'}">
+                                ${stock.change >= 0 ? '▲' : '▼'} ${formatChange(stock.change)}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stock-chart">
+                        ${chartData.map(h => `<div class="chart-bar" style="height: ${(h/maxHeight)*100}%"></div>`).join('')}
+                    </div>
+                    <div class="stock-actions">
+                        <button class="btn btn-primary" onclick="openBuyModal('${stock.symbol}')">Buy</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPortfolioItem(item) {
+            const currentPrice = getStockPrice(item.symbol);
+            const currentValue = currentPrice * item.shares;
+            const investedValue = item.avgPrice * item.shares;
+            const profitLoss = currentValue - investedValue;
+            const profitPercent = ((currentPrice - item.avgPrice) / item.avgPrice) * 100;
+            const aiRec = generateAIRecommendation(item.symbol, item.avgPrice);
+
+            return `
+                <div class="portfolio-item">
+                    <div class="portfolio-header">
+                        <div class="portfolio-info">
+                            <div class="portfolio-logo">${item.symbol.substring(0, 2)}</div>
+                            <div class="portfolio-details">
+                                <h3>${item.symbol}</h3>
+                                <p>${getStockName(item.symbol)}</p>
+                            </div>
+                        </div>
+                        <div class="ai-badge ${aiRec.class}">
+                            🤖 ${aiRec.action}
+                        </div>
+                    </div>
+                    <div class="portfolio-stats">
+                        <div class="portfolio-stat">
+                            <div class="portfolio-stat-label">Shares</div>
+                            <div class="portfolio-stat-value">${item.shares}</div>
+                        </div>
+                        <div class="portfolio-stat">
+                            <div class="portfolio-stat-label">Avg. Price</div>
+                            <div class="portfolio-stat-value">${formatCurrency(item.avgPrice)}</div>
+                        </div>
+                        <div class="portfolio-stat">
+                            <div class="portfolio-stat-label">Current</div>
+                            <div class="portfolio-stat-value">${formatCurrency(currentPrice)}</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-stats">
+                        <div class="portfolio-stat">
+                            <div class="portfolio-stat-label">Value</div>
+                            <div class="portfolio-stat-value">${formatCurrency(currentValue)}</div>
+                        </div>
+                        <div class="portfolio-stat">
+                            <div class="portfolio-stat-label">Profit/Loss</div>
+                            <div class="portfolio-stat-value ${profitLoss >= 0 ? 'profit-positive' : 'profit-negative'}">
+                                ${profitLoss >= 0 ? '+' : ''}${formatCurrency(profitLoss)}
+                            </div>
+                        </div>
+                        <div class="portfolio-stat">
+                            <div class="portfolio-stat-label">Return</div>
+                            <div class="portfolio-stat-value ${profitLoss >= 0 ? 'profit-positive' : 'profit-negative'}">
+                                ${profitPercent >= 0 ? '+' : ''}${profitPercent.toFixed(2)}%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ai-recommendation">
+                        <div class="ai-recommendation-header">
+                            <div class="ai-recommendation-title">
+                                🤖 AI Recommendation
+                                <span class="confidence">${aiRec.confidence}% confidence</span>
+                            </div>
+                        </div>
+                        <div class="ai-reasoning">${aiRec.reasoning}</div>
+                    </div>
+                    <div class="stock-actions">
+                        <button class="btn btn-secondary" onclick="openSellModal('${item.symbol}')">Sell</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAdvisorCard(item) {
+            const currentPrice = getStockPrice(item.symbol);
+            const aiRec = generateAIRecommendation(item.symbol, item.avgPrice);
+
+            return `
+                <div class="advisor-card">
+                    <div class="advisor-card-header">
+                        <div class="portfolio-info">
+                            <div class="portfolio-logo">${item.symbol.substring(0, 2)}</div>
+                            <div class="portfolio-details">
+                                <h3>${item.symbol}</h3>
+                                <p>${getStockName(item.symbol)}</p>
+                            </div>
+                        </div>
+                        <div class="ai-badge ${aiRec.class}">
+                            🤖 ${aiRec.action}
+                        </div>
+                    </div>
+                    <div class="portfolio-stats">
+                        <div class="portfolio-stat">
+                            <div class="portfolio-stat-label">Your Avg. Price</div>
+                            <div class="portfolio-stat-value">${formatCurrency(item.avgPrice)}</div>
+                        </div>
+                        <div class="portfolio-stat">
+                            <div class="portfolio-stat-label">Current Price</div>
+                            <div class="portfolio-stat-value">${formatCurrency(currentPrice)}</div>
+                        </div>
+                        <div class="portfolio-stat">
+                            <div class="portfolio-stat-label">Target Price</div>
+                            <div class="portfolio-stat-value">${formatCurrency(aiRec.targetPrice)}</div>
+                        </div>
+                    </div>
+                    <div class="ai-recommendation">
+                        <div class="ai-reasoning">${aiRec.reasoning}</div>
+                    </div>
+                    <div class="stock-actions">
+                        <button class="btn btn-primary" onclick="openSellModal('${item.symbol}')">Sell Now</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDashboard() {
+            let totalValue = 0;
+            let totalInvested = 0;
+            let todayChange = 0;
+
+            portfolio.forEach(item => {
+                const currentPrice = getStockPrice(item.symbol);
+                totalValue += currentPrice * item.shares;
+                totalInvested += item.avgPrice * item.shares;
+            });
+
+            const totalPL = totalValue - totalInvested;
+            
+            STOCKS.forEach(stock => {
+                todayChange += stock.change;
+            });
+
+            document.getElementById('dashboard-portfolio-value').textContent = formatCurrency(totalValue);
+            document.getElementById('dashboard-pl').textContent = (totalPL >= 0 ? '+' : '') + formatCurrency(totalPL);
+            document.getElementById('dashboard-pl').className = 'stat-value ' + (totalPL >= 0 ? 'profit' : 'loss');
+            document.getElementById('dashboard-change').textContent = formatChange(todayChange / STOCKS.length);
+            
+            const sortedByChange = [...STOCKS].sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 4);
+            document.getElementById('top-movers').innerHTML = sortedByChange.map(renderStockCard).join('');
+        }
+
+        function renderMarkets(searchTerm = '') {
+            const filtered = STOCKS.filter(s => 
+                s.symbol.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                s.name.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+            document.getElementById('market-stocks').innerHTML = filtered.map(renderStockCard).join('');
+        }
+
+        function renderPortfolio() {
+            const totalValue = portfolio.reduce((sum, item) => sum + getStockPrice(item.symbol) * item.shares, 0);
+            const totalInvested = portfolio.reduce((sum, item) => sum + item.avgPrice * item.shares, 0);
+            const totalPL = totalValue - totalInvested;
+
+            document.getElementById('portfolio-total').textContent = formatCurrency(totalValue);
+            document.getElementById('portfolio-pl').textContent = (totalPL >= 0 ? '+' : '') + formatCurrency(totalPL);
+            document.getElementById('portfolio-pl').className = 'stat-value ' + (totalPL >= 0 ? 'profit' : 'loss');
+            document.getElementById('portfolio-count').textContent = portfolio.length;
+
+            if (portfolio.length === 0) {
+                document.getElementById('portfolio-items').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📈</div>
+                        <h3>No Holdings Yet</h3>
+                        <p>Start investing by browsing the markets and buying your first stock!</p>
+                        <button class="btn btn-primary" onclick="navigateTo('markets')">Browse Markets</button>
+                    </div>
+                `;
+            } else {
+                document.getElementById('portfolio-items').innerHTML = '<div class="portfolio-grid">' + 
+                    portfolio.map(renderPortfolioItem).join('') + '</div>';
+            }
+        }
+
+        function renderAdvisor() {
+            if (portfolio.length === 0) {
+                document.getElementById('advisor-cards').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🤖</div>
+                        <h3>No Stocks to Analyze</h3>
+                        <p>Buy some stocks first to get AI-powered recommendations!</p>
+                        <button class="btn btn-primary" onclick="navigateTo('markets')">Browse Markets</button>
+                    </div>
+                `;
+            } else {
+                document.getElementById('advisor-cards').innerHTML = portfolio.map(renderAdvisorCard).join('');
+            }
+        }
+
+        function navigateTo(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`${page}-page`).classList.add('active');
+            document.querySelector(`[data-page="${page}"]`).classList.add('active');
+
+            if (page === 'dashboard') renderDashboard();
+            if (page === 'markets') renderMarkets();
+            if (page === 'portfolio') renderPortfolio();
+            if (page === 'advisor') renderAdvisor();
+        }
+
+        // Event Listeners
+        document.querySelectorAll('nav button').forEach(btn => {
+            btn.addEventListener('click', () => navigateTo(btn.dataset.page));
+        });
+
+        document.getElementById('stock-search').addEventListener('input', (e) => {
+            renderMarkets(e.target.value);
+        });
+
+        // Close modals on outside click
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+
+        // Initialize
+        updateBalances();
+        renderDashboard();
+        renderMarkets();
+        
+        // Simulate real-time price updates
+        setInterval(() => {
+            STOCKS.forEach(stock => {
+                stock.price *= (1 + (Math.random() - 0.5) * 0.002);
+                stock.change += (Math.random() - 0.5) * 0.5;
+            });
+            renderDashboard();
+            renderMarkets(document.getElementById('stock-search').value);
+            if (document.getElementById('portfolio-page').classList.contains('active')) {
+                renderPortfolio();
+            }
+            if (document.getElementById('advisor-page').classList.contains('active')) {
+                renderAdvisor();
+            }
+        }, 5000);
+    </script>
